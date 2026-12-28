@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Task bar ledger · continuous task reminder",
+    "description": "Put an end to AI drifting off and forgetting tasks or instructions: persistent task bar at the bottom of every conversation; AI auto-registers unfinished commands/requirements/mainlines and you can add tasks manually; unfinished tasks stay pinned, done gets a checkmark and hides (reviewable/restorable); red-dot tasks are pursued one by one, auto-pausing after 3 no-progress reports and waiting for your call; click a task to return to its mainline; sync the same task across conversations and finish it once to hide it everywhere — no duplicate work between old and new conversations.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#13233f"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" rx="22" fill="url(#bg)"/>
+  <text x="48" y="70" fill="#f8fafc" font-size="30" font-weight="700" font-family="Segoe UI, Microsoft YaHei, sans-serif">dsh-taskbar-reminder</text>
+  <text x="48" y="102" fill="#94a3b8" font-size="16" font-family="Segoe UI, Microsoft YaHei, sans-serif">任务栏挂账 · 任务持续提醒 —— 每个对话底部常驻任务条</text>
+
+  <!-- mock conversation -->
+  <rect x="48" y="130" width="864" height="220" rx="16" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+  <rect x="74" y="152" width="250" height="22" rx="11" fill="#1e293b"/>
+  <rect x="74" y="186" width="520" height="16" rx="8" fill="#334155" opacity="0.55"/>
+  <rect x="74" y="214" width="640" height="16" rx="8" fill="#334155" opacity="0.4"/>
+  <rect x="74" y="242" width="470" height="16" rx="8" fill="#334155" opacity="0.4"/>
+
+  <!-- mock composer -->
+  <rect x="48" y="364" width="864" height="62" rx="14" fill="#111c33" stroke="#2b3d5c" stroke-width="2"/>
+  <rect x="72" y="386" width="360" height="18" rx="9" fill="#334155" opacity="0.45"/>
+  <circle cx="872" cy="395" r="16" fill="#e11d48"/>
+  <rect x="863" y="390" width="18" height="10" rx="2" fill="#ffffff"/>
+
+  <!-- mock taskbar dock -->
+  <rect x="48" y="436" width="864" height="84" rx="14" fill="#0b1426" stroke="#24314d" stroke-width="2"/>
+  <!-- row 1: switches -->
+  <rect x="70" y="448" width="52" height="24" rx="12" fill="#f59e0b"/>
+  <text x="96" y="465" text-anchor="middle" fill="#0b1220" font-size="12" font-weight="700" font-family="Microsoft YaHei, sans-serif">本对话</text>
+  <rect x="128" y="448" width="44" height="24" rx="12" fill="#1e293b" stroke="#334155"/>
+  <text x="150" y="465" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="Microsoft YaHei, sans-serif">全部</text>
+  <rect x="178" y="448" width="56" height="24" rx="12" fill="#1e293b" stroke="#334155"/>
+  <text x="206" y="465" text-anchor="middle" fill="#94a3b8" font-size="12" font-family="Microsoft YaHei, sans-serif">逐个 ▾</text>
+  <rect x="330" y="448" width="72" height="24" rx="8" fill="#1e293b" stroke="#334155"/>
+  <text x="366" y="465" text-anchor="middle" fill="#cbd5e1" font-size="12" font-family="Microsoft YaHei, sans-serif">全部标红</text>
+  <rect x="410" y="448" width="64" height="24" rx="8" fill="#1e293b" stroke="#334155"/>
+  <text x="442" y="465" text-anchor="middle" fill="#cbd5e1" font-size="12" font-family="Microsoft YaHei, sans-serif">已完成 2</text>
+
+  <!-- row 2: tasks -->
+  <circle cx="82" cy="490" r="6" fill="none" stroke="#22c55e" stroke-width="2"/>
+  <text x="96" y="494" fill="#e2e8f0" font-size="14" font-family="Microsoft YaHei, sans-serif">○ 整理发布物料并脱敏检查  t0001 · 命令</text>
+  <circle cx="486" cy="490" r="6" fill="#ef4444"/>
+  <text x="500" y="494" fill="#fca5a5" font-size="14" font-weight="600" font-family="Microsoft YaHei, sans-serif">● 验证 npm 发布与回读  t0002 · 要求 2/3</text>
+  <rect x="770" y="478" width="118" height="24" rx="12" fill="#7f1d1d" stroke="#ef4444"/>
+  <text x="829" y="495" text-anchor="middle" fill="#fecaca" font-size="12" font-family="Microsoft YaHei, sans-serif">连续3次 → 暂停等您意见</text>
+
+  <text x="48" y="532" fill="#64748b" font-size="12" font-family="Microsoft YaHei, sans-serif">AI 自动挂账 + 手动新增 ｜ 完成打钩隐藏可回看 ｜ 红点逐个攻坚 ｜ 跨会话同步同一任务防重复</text>
+</svg>
