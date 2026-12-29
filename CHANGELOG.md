@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.3 — 2026-12-29
+
+- **可嵌入整理框**：暴露 `window.__dshTaskbarReminder` 组件注册表；已装 dsh-plugin-dock（方案 C 右侧面板整理框）时，自动把「本对话任务」嵌入右侧面板整理框分区（新增 `embedded` / `.dtr-embedded` 样式），并隐藏底部 `composer.dock` 的重复任务栏；未装整理框时照旧在输入框下方显示。
+- 改为浅色现代样式（白卡圆角/浅灰胶囊、实色背景不重影、去掉表情图形）；逻辑/数据/工具/API 与 1.0.2 完全一致。
+
 ## 1.0.2 — 2026-12-29
 
 - UI fix: bottom taskbar dock now uses opaque DSH theme surface (`--dsw-alias-bg-base`) with z-index/isolation/shadow, so when the conversation scrolls up, content behind the dock is hidden instead of overlapping.

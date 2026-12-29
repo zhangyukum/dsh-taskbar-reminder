@@ -23,28 +23,30 @@ window.__ModuleLoader__.load({
       return r.json()
     }
     const CSS = `
-.dtr-wrap{width:100%;box-sizing:border-box;padding:4px 10px 6px;font-size:12px;line-height:1.45;color:var(--dsw-alias-text-secondary,#64748b);position:relative;z-index:30;isolation:isolate;background:var(--dsw-alias-bg-base,#111827);box-shadow:0 -1px 0 var(--dsw-alias-border-l1,rgba(128,128,128,.25)),0 -8px 16px rgba(0,0,0,.18);}
+div:has(> div > div > .dtr-wrap){flex-wrap:wrap !important;}
+.dtr-wrap{width:100%;flex:0 0 100%;min-width:0;box-sizing:border-box;padding:7px 12px 9px;font-size:12px;line-height:1.45;color:#374151;position:relative;z-index:30;isolation:isolate;background:#eef0f3;border:1px solid #dadde2;border-radius:10px;}
 .dtr-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;}
-.dtr-title{font-weight:600;color:var(--dsw-alias-text-primary,#e5e7eb);}
-.dtr-btn{border:1px solid var(--dsw-alias-border-l2,#334155);background:transparent;color:inherit;border-radius:6px;padding:1px 7px;font-size:11px;cursor:pointer;line-height:1.5;}
-.dtr-btn:hover{border-color:var(--dsw-alias-accent,#f59e0b);}
-.dtr-btn.on{border-color:var(--dsw-alias-accent,#f59e0b);color:var(--dsw-alias-accent,#f59e0b);}
-.dtr-select{border:1px solid var(--dsw-alias-border-l2,#334155);background:transparent;color:inherit;border-radius:6px;padding:1px 4px;font-size:11px;}
+.dtr-title{font-weight:600;color:#111827;}
+.dtr-btn{border:1px solid #d1d5db;background:#ffffff;color:#374151;border-radius:7px;padding:1px 8px;font-size:11px;cursor:pointer;line-height:1.5;}
+.dtr-btn:hover{border-color:#f59e0b;color:#b45309;}
+.dtr-btn.on{border-color:#f59e0b;color:#b45309;background:#fffbeb;}
+.dtr-select{border:1px solid #d1d5db;background:#ffffff;color:#374151;border-radius:7px;padding:1px 4px;font-size:11px;}
 .dtr-list{display:flex;flex-direction:column;gap:2px;max-height:132px;overflow:auto;}
 .dtr-item{display:flex;align-items:center;gap:5px;padding:1px 0;min-width:0;}
-.dtr-dot{border:none;background:transparent;cursor:pointer;padding:0 1px;font-size:13px;line-height:1;color:#64748b;}
+.dtr-dot{border:none;background:transparent;cursor:pointer;padding:0 1px;font-size:13px;line-height:1;color:#9ca3af;}
 .dtr-dot.red{color:#ef4444;}
-.dtr-check{border:none;background:transparent;cursor:pointer;padding:0 1px;font-size:12px;line-height:1;color:#22c55e;}
+.dtr-check{border:none;background:transparent;cursor:pointer;padding:0 1px;font-size:12px;line-height:1;color:#16a34a;}
 .dtr-name{border:none;background:transparent;color:inherit;cursor:pointer;padding:0;font-size:12px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:46vw;}
-.dtr-name:hover{color:var(--dsw-alias-accent,#f59e0b);text-decoration:underline;}
-.dtr-name.active{color:#f59e0b;font-weight:600;}
-.dtr-meta{font-size:10px;opacity:.7;white-space:nowrap;}
-.dtr-badge{font-size:10px;border-radius:4px;padding:0 4px;background:rgba(239,68,68,.15);color:#ef4444;}
+.dtr-name:hover{color:#b45309;text-decoration:underline;}
+.dtr-name.active{color:#b45309;font-weight:600;}
+.dtr-meta{font-size:10px;color:#6b7280;white-space:nowrap;}
+.dtr-badge{font-size:10px;border-radius:4px;padding:0 5px;background:#fee2e2;color:#b91c1c;}
 .dtr-done .dtr-name{text-decoration:line-through;opacity:.6;}
-.dtr-add{display:flex;gap:4px;align-items:center;margin-top:3px;}
-.dtr-add input{flex:1;min-width:90px;background:transparent;border:1px solid var(--dsw-alias-border-l2,#334155);color:inherit;border-radius:6px;padding:2px 6px;font-size:11px;}
-.dtr-msg{font-size:10px;color:#f59e0b;margin-left:6px;}
-.dtr-empty{opacity:.65;font-size:11px;}
+.dtr-add{display:flex;gap:4px;align-items:center;margin-top:4px;}
+.dtr-add input{flex:1;min-width:90px;background:#ffffff;border:1px solid #d1d5db;color:#111827;border-radius:7px;padding:3px 8px;font-size:11px;}
+.dtr-msg{font-size:10px;color:#b45309;margin-left:6px;}
+.dtr-empty{color:#6b7280;font-size:11px;}
+.dtr-wrap.dtr-embedded{background:transparent;border:none;border-radius:0;box-shadow:none;padding:0;flex:none;width:auto;}
 `
     async function promptSession(ctx, sessionId, text) {
       const sessions = ctx.get ? ctx.get('sessions') : null
@@ -130,10 +132,10 @@ window.__ModuleLoader__.load({
         h('span', { className: 'dtr-meta' }, `${t.id} · ${({ command: '命令', requirement: '要求', mainline: '主线' })[t.type] || t.type || ''}`)
       )
 
-      return h('div', { className: 'dtr-wrap' },
+      return h('div', { className: 'dtr-wrap' + (props.embedded ? ' dtr-embedded' : '') },
         h('style', null, CSS),
         h('div', { className: 'dtr-head' },
-          h('span', { className: 'dtr-title' }, `📋 本对话任务 · 未完成 ${open.length}`),
+          h('span', { className: 'dtr-title' }, `本对话任务 · 未完成 ${open.length}`),
           h('select', { className: 'dtr-select', value: st.mode || 'one_by_one', title: '标红任务推进模式', onChange: (e) => post({ action: 'mode', mode: e.target.value }) },
             h('option', { value: 'one_by_one' }, '逐个'), h('option', { value: 'sequential' }, '依次'), h('option', { value: 'round_robin' }, '轮番')),
           h('button', { className: 'dtr-btn', title: '把本对话未完成任务全部标红/取消标红（不影响其他对话）', onClick: () => post({ action: 'red_all', red: !anyRed, sessionId }) }, anyRed ? '取消本对话标红' : '本对话全部标红'),
@@ -152,12 +154,28 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function TaskbarSlot(props) {
+      const [hidden, setHidden] = useState(() => (typeof window !== 'undefined' && !!window.__dshPluginDockSide))
+      useEffect(() => {
+        const on = () => setHidden(typeof window !== 'undefined' && !!window.__dshPluginDockSide)
+        window.addEventListener('dsh-plugin-dock-ready', on)
+        return () => window.removeEventListener('dsh-plugin-dock-ready', on)
+      }, [])
+      if (hidden) return null
+      return h(TaskbarDock, Object.assign({}, props))
+    }
+
+    if (typeof window !== 'undefined') {
+      window.__dshTaskbarReminder = { Component: TaskbarDock, version: 1 }
+      try { window.dispatchEvent(new Event('dsh-taskbar-reminder-ready')) } catch (e) {}
+    }
+
     return {
       inject: ['slots'],
       apply(ctx) {
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock', id: 'taskbar-reminder', order: 20, label: '任务栏',
-        }, (props) => h(TaskbarDock, Object.assign({}, props, { _ctx: ctx }))))
+        }, (props) => h(TaskbarSlot, Object.assign({}, props, { _ctx: ctx }))))
       },
     }
   },
