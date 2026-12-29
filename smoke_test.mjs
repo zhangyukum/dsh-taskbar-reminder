@@ -95,6 +95,27 @@ await call('taskbar_update', { id: t5, action: 'done' })
 const lsAll = await call('taskbar_list', { scope: 'all' })
 chk('done hides in all sessions (no duplicate work)', !lsAll.includes('跨会话任务'), '')
 
+// v1.0.1 session isolation: taskbar_next must not return other-session red tasks
+await call('taskbar_red_all', { red: false })
+const callAs = async (name, args = {}, exec = {}) => { const t = tools.get(name); const r = await t.execute(args, exec); return r && typeof r.result === 'string' ? r.result : JSON.stringify(r) }
+const ownAdd = await call('taskbar_add', { title: '本会话红任务-隔离测', sessionId: 'sess-own' }); const ownId = id(ownAdd)
+const otherAdd = await call('taskbar_add', { title: '别会话红任务-隔离测', sessionId: 'sess-other' }); const otherId = id(otherAdd)
+await call('taskbar_update', { id: ownId, action: 'red' })
+await call('taskbar_update', { id: otherId, action: 'red' })
+const nxOwn = await callAs('taskbar_next', {}, { sessionId: 'sess-own' })
+chk('v1.0.1 taskbar_next scoped to own session (skips other red)', nxOwn.includes(ownId) && !nxOwn.includes(otherId), nxOwn.slice(0, 80))
+const lsOwn = await callAs('taskbar_list', {}, { sessionId: 'sess-own' })
+chk('v1.0.1 taskbar_list current hides other session task', lsOwn.includes('本会话红任务-隔离测') && !lsOwn.includes('别会话红任务-隔离测'), '')
+await callAs('taskbar_update', { id: ownId, action: 'done' }, { sessionId: 'sess-own' })
+const nxAfter = await callAs('taskbar_next', {}, { sessionId: 'sess-own' })
+chk('v1.0.1 taskbar_next never returns other-session red when own has none', !nxAfter.includes(otherId) && nxAfter.includes('没有未完成'), nxAfter.slice(0, 80))
+const own2Add = await call('taskbar_add', { title: '本会话红测2', sessionId: 'sess-own' }); const own2 = id(own2Add)
+await call('taskbar_update', { id: own2, action: 'red' })
+await callAs('taskbar_red_all', { red: false }, { sessionId: 'sess-own' })
+const stR = createStore(tmp).load()
+const own2T = stR.tasks.find((x) => x.id === own2); const otherT = stR.tasks.find((x) => x.id === otherId)
+chk('v1.0.2 red_all scoped to own session (other session red untouched)', own2T && otherT && own2T.red === false && otherT.red === true, `${own2T && own2T.red}/${otherT && otherT.red}`)
+
 console.log(`\nSMOKE RESULT: ${pass} PASS / ${fail} FAIL`)
 try { rmSync(tmp, { recursive: true, force: true }) } catch {}
 process.exit(fail === 0 ? 0 : 9)

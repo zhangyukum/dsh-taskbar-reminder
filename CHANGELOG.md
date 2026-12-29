@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.2 — 2026-12-29
+
+- UI fix: bottom taskbar dock now uses opaque DSH theme surface (`--dsw-alias-bg-base`) with z-index/isolation/shadow, so when the conversation scrolls up, content behind the dock is hidden instead of overlapping.
+- Bottom dock now lists ONLY tasks belonging to the current conversation (strict `sessionId` / `sessions[]` match); removed the "全部" scope toggle and never shows tasks from other conversations or unowned global tasks.
+- "本对话全部标红 / 取消本对话标红" and HTTP `red_all` are scoped to the current conversation's tasks (`sessionId`), never touching other sessions' tasks.
+
+## 1.0.1 — 2026-12-29
+
+- Fix cross-session task bleed (串话): `taskbar_next` now only returns red tasks belonging to the current session or global tasks without `sessionId`; other sessions' red tasks are never returned.
+- `pickRed` / `nextTask` accept an optional `sid`; legacy behavior is unchanged when omitted.
+- `done` / `blocked` auto-advance re-picks the next red task scoped to the acting session (`a.sessionId`).
+- Taskbar list header now shows own-session red count vs total red count.
+- System prompt: red-dot priority is scoped to the current session; never execute another session's red tasks; avoid `scope=all` to pull other sessions' tasks.
+
 ## 1.0.0 — 2026-12-29
 
 - First public release.

@@ -9,7 +9,7 @@ export const name = 'dsh-taskbar-reminder'
 export const inject = ['tools']
 
 const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
-const VERSION = '1.0.0'
+const VERSION = '1.0.2'
 const MODES = ['one_by_one', 'sequential', 'round_robin']
 const TYPES = ['command', 'requirement', 'mainline']
 const TYPE_LABEL = { command: '命令', requirement: '要求', mainline: '主线' }
@@ -66,8 +66,8 @@ export function createStore(dataDir, maxFail = 3) {
   }
   const sortedTasks = (s) => s.tasks.slice().sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))
   const openRed = (s) => sortedTasks(s).filter((t) => t.status === 'open' && t.red)
-  function pickRed(s) {
-    const q = openRed(s)
+  function pickRed(s, sid) {
+    const q = openRed(s).filter((t) => !sid || !t.sessionId || t.sessionId === sid)
     if (!q.length) return null
     if (s.mode === 'round_robin') {
       const idx = ((s.rrIndex % q.length) + q.length) % q.length
@@ -117,7 +117,7 @@ export function createStore(dataDir, maxFail = 3) {
       t.status = 'done'; t.doneAt = nowIso(); t.red = false; t.fails = 0
       if (s.activeTaskId === t.id) {
         s.activeTaskId = null
-        const n = pickRed(s); if (n) s.activeTaskId = n.id
+        const n = pickRed(s, a.sessionId); if (n) s.activeTaskId = n.id
       }
     } else if (action === 'reopen') {
       t.status = 'open'; t.doneAt = null; t.pausedAt = null; t.pauseReason = ''
@@ -130,7 +130,7 @@ export function createStore(dataDir, maxFail = 3) {
       if (t.fails >= maxFail) {
         t.status = 'paused'; t.pausedAt = nowIso(); t.pauseReason = `连续${maxFail}次无进展，暂停等用户意见`
         if (s.activeTaskId === t.id) s.activeTaskId = null
-        const n = pickRed(s); if (n) s.activeTaskId = n.id
+        const n = pickRed(s, a.sessionId); if (n) s.activeTaskId = n.id
       }
     } else if (action === 'update') {
       if (a.title !== undefined && String(a.title).trim()) t.title = String(a.title).trim().slice(0, 240)
@@ -155,12 +155,16 @@ export function createStore(dataDir, maxFail = 3) {
     t.updatedAt = nowIso()
     save(s)
     let next = null
-    if (action === 'blocked' && t.status === 'paused') next = pickRed(s)
+    if (action === 'blocked' && t.status === 'paused') next = pickRed(s, a.sessionId)
     return { ok: true, task: t, next }
   }
-  function redAll(s, red) {
-    for (const t of s.tasks) if (t.status === 'open') t.red = !!red
-    if (red && !s.activeTaskId) { const n = pickRed(s); if (n) s.activeTaskId = n.id }
+  function redAll(s, red, sid) {
+    for (const t of s.tasks) {
+      if (t.status !== 'open') continue
+      if (sid && !(t.sessionId === sid || (Array.isArray(t.sessions) && t.sessions.includes(sid)))) continue
+      t.red = !!red
+    }
+    if (red && !s.activeTaskId) { const n = pickRed(s, sid); if (n) s.activeTaskId = n.id }
     if (!red) s.activeTaskId = null
     save(s)
     return { ok: true }
@@ -174,8 +178,8 @@ export function createStore(dataDir, maxFail = 3) {
     if (r.ok && s.mode === 'round_robin') { s.rrIndex = (Number(s.rrIndex) || 0) + 1; save(s) }
     return r
   }
-  function nextTask(s) {
-    const t = pickRed(s)
+  function nextTask(s, sid) {
+    const t = pickRed(s, sid)
     if (t) { s.activeTaskId = t.id; save(s) }
     return t
   }
@@ -203,7 +207,7 @@ export function apply(ctx, config = {}) {
     if (sp && typeof sp.section === 'function') {
       sp.section({
         name: 'taskbar-reminder', order: 49, title: '任务栏挂账（dsh-taskbar-reminder）',
-        text: '任务栏挂账规则：①用户发出新的命令/要求/任务主线时，立即调用 taskbar_add 自动挂账（type=command|requirement|mainline；简述标题；如与当前对话相关可传 sessionId）。②推进任务时用 taskbar_update(action="progress", note=可验证进展) 报告进展；受阻且本轮无进展时用 action="blocked"（连续3次无进展任务会自动 paused 等用户意见并跳到下一个标红任务）；任务完成用 action="done"（完成后隐藏，不删除）；需要恢复用 action="reopen"。③存在标红任务（red=true）时，必须优先围绕标红任务工作：默认模式 one_by_one（逐个，只做一个直到完成/暂停）；用 taskbar_next 取下一个该做的标红任务；每完成/受阻后按模式继续下一个。④不要重复做已完成任务的工作；开始前先 taskbar_list 查看已有任务与最近进展。⑤任务栏增删改只用这组工具，不改阈值、不自动下单、不删除任务记录。',
+        text: '任务栏挂账规则：①用户发出新的命令/要求/任务主线时，立即调用 taskbar_add 自动挂账（type=command|requirement|mainline；简述标题；如与当前对话相关可传 sessionId）。②推进任务时用 taskbar_update(action="progress", note=可验证进展) 报告进展；受阻且本轮无进展时用 action="blocked"（连续3次无进展任务会自动 paused 等用户意见并跳到下一个标红任务）；任务完成用 action="done"（完成后隐藏，不删除）；需要恢复用 action="reopen"。③「标红优先」只在当前会话内生效：只处理属于当前会话或全局（无 sessionId）的标红任务；属于其他会话的标红任务一律不在本会话执行，不得改做别会话主线。默认模式 one_by_one（逐个，只做一个直到完成/暂停）；用 taskbar_next 取下一个本会话/全局的标红任务（taskbar_next 自动按当前会话过滤）；每完成/受阻后按模式继续下一个。④不要重复做已完成任务的工作；开始前先 taskbar_list(scope="current") 查看本会话已有任务与最近进展；不要用 scope="all"/show_all 把别会话任务拉进本会话执行。⑤任务栏增删改只用这组工具，不改阈值、不自动下单、不删除任务记录。',
       })
     }
   } catch {}
@@ -231,7 +235,8 @@ export function apply(ctx, config = {}) {
         let list = store.sortedTasks(s)
         if (scope === 'current') list = list.filter((t) => !t.sessionId || t.sessionId === sid)
         if (!args.includeDone) list = list.filter((t) => t.status !== 'done')
-        const lines = [`任务栏 ｜ 模式=${MODE_LABEL[s.mode]} ｜ 标红${store.openRed(s).length} ｜ 当前=${s.activeTaskId || '-'} ｜ 未完成${list.filter(t => t.status !== 'done').length}`]
+        const ownRedCount = store.openRed(s).filter((t) => !t.sessionId || t.sessionId === sid).length
+        const lines = [`任务栏 ｜ 模式=${MODE_LABEL[s.mode]} ｜ 标红${ownRedCount}（本会话）/ 总${store.openRed(s).length} ｜ 当前=${s.activeTaskId || '-'} ｜ 未完成${list.filter(t => t.status !== 'done').length}`]
         for (const t of list) {
           lines.push(`${t.status === 'done' ? '✓' : (t.red ? '●' : '○')} ${t.id} [${TYPE_LABEL[t.type]}] ${t.title} ｜ ${t.status}${t.status === 'paused' ? '(等您意见)' : ''}${t.fails ? ' 失败' + t.fails + '/' + maxFail : ''}${t.lastProgress ? ' ｜ 进展:' + t.lastProgress.slice(0, 80) : ''} ｜ ${fmtLocal(t.createdAt)}`)
         }
@@ -267,15 +272,15 @@ export function apply(ctx, config = {}) {
       description: '把全部未完成任务标红（red=true）或取消全部标红（red=false）。',
       parameters: { red: { type: 'boolean', description: 'true=全部标红，false=全部取消' } },
       output: out,
-      async execute(args = {}) { const s = store.load(); store.redAll(s, args.red !== false); return { result: args.red === false ? '已取消全部标红' : '已全部标红' } },
+      async execute(args = {}, exec = {}) { const s = store.load(); store.redAll(s, args.red !== false, sidOf(args, exec)); return { result: args.red === false ? '已取消全部标红' : '已全部标红' } },
     }))
     ctx.tools.register(defineSimpleTool({
       name: 'taskbar_next',
-      description: '取下一个应做的标红任务（按当前模式：逐个/依次/轮番），并设为当前主线；返回任务详情与推进提示。',
-      parameters: {},
+      description: '取下一个应做的标红任务（按当前模式：逐个/依次/轮番），只返回当前会话或全局（无 sessionId）的红任务，绝不返回其他会话的红任务；返回任务详情与推进提示。',
+      parameters: { sessionId: { type: 'string', description: '当前会话 id（可省略，自动取）' } },
       output: out,
-      async execute() {
-        const s = store.load(); const t = store.nextTask(s)
+      async execute(args = {}, exec = {}) {
+        const s = store.load(); const t = store.nextTask(s, sidOf(args, exec))
         if (!t) return { result: '当前没有未完成的标红任务' }
         return { result: `下一个红任务 ${t.id}「${t.title}」｜模式=${MODE_LABEL[s.mode]}｜失败=${t.fails}/${maxFail}｜进展=${t.lastProgress || '无'}｜完成后调用 taskbar_update(id="${t.id}", action="done")；无进展用 action="blocked"` }
       },
@@ -317,7 +322,7 @@ export function apply(ctx, config = {}) {
             else if (action === 'done' || action === 'reopen' || action === 'red' || action === 'unred' || action === 'progress' || action === 'blocked' || action === 'activate') r = store.updateTask(s, { id: body.id, action, note: body.note, sessionId: body.sessionId })
             else if (action === 'click') r = store.click(s, { id: body.id, sessionId: body.sessionId })
             else if (action === 'handoff') r = store.updateTask(s, { id: body.id, action: 'handoff', sessionId: body.sessionId })
-            else if (action === 'red_all') { r = store.redAll(s, !!body.red) }
+            else if (action === 'red_all') { r = store.redAll(s, !!body.red, body.sessionId) }
             else if (action === 'mode') { r = store.setMode(s, String(body.mode || '')) }
             else if (action === 'next') { const t = store.nextTask(s); r = t ? { ok: true, task: t } : { ok: false, error: '没有未完成标红任务' } }
             else r = { ok: false, error: 'unknown action: ' + action }

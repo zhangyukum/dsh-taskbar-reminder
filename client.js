@@ -23,7 +23,7 @@ window.__ModuleLoader__.load({
       return r.json()
     }
     const CSS = `
-.dtr-wrap{width:100%;box-sizing:border-box;padding:4px 10px 6px;font-size:12px;line-height:1.45;color:var(--dsw-alias-text-secondary,#64748b);}
+.dtr-wrap{width:100%;box-sizing:border-box;padding:4px 10px 6px;font-size:12px;line-height:1.45;color:var(--dsw-alias-text-secondary,#64748b);position:relative;z-index:30;isolation:isolate;background:var(--dsw-alias-bg-base,#111827);box-shadow:0 -1px 0 var(--dsw-alias-border-l1,rgba(128,128,128,.25)),0 -8px 16px rgba(0,0,0,.18);}
 .dtr-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;}
 .dtr-title{font-weight:600;color:var(--dsw-alias-text-primary,#e5e7eb);}
 .dtr-btn{border:1px solid var(--dsw-alias-border-l2,#334155);background:transparent;color:inherit;border-radius:6px;padding:1px 7px;font-size:11px;cursor:pointer;line-height:1.5;}
@@ -63,7 +63,6 @@ window.__ModuleLoader__.load({
       const ctx = props._ctx
       const sessionId = props.sessionId
       const [data, setData] = useState(null)
-      const [scope, setScope] = useState('current')
       const [showDone, setShowDone] = useState(false)
       const [draft, setDraft] = useState('')
       const [msg, setMsg] = useState('')
@@ -89,11 +88,12 @@ window.__ModuleLoader__.load({
       if (!data || !data.state) return h('div', { className: 'dtr-wrap' }, h('style', null, CSS), h('span', { className: 'dtr-empty' }, '任务栏加载中…'))
       const st = data.state
       const all = Array.isArray(st.tasks) ? st.tasks : []
-      const inScope = (t) => scope === 'all' || !t.sessionId || t.sessionId === sessionId || (Array.isArray(t.sessions) && t.sessions.includes(sessionId))
+      // 底部任务栏只显示本对话任务（严禁跨会话显示/操作其他会话任务，避免串话）
+      const inScope = (t) => !!sessionId && (t.sessionId === sessionId || (Array.isArray(t.sessions) && t.sessions.includes(sessionId)))
       const open = all.filter((t) => t.status !== 'done' && inScope(t))
       const done = all.filter((t) => t.status === 'done' && inScope(t))
       const redOpen = all.filter((t) => t.status === 'open' && t.red && inScope(t))
-      const anyRed = all.some((t) => t.status === 'open' && t.red)
+      const anyRed = all.some((t) => t.status === 'open' && t.red && inScope(t))
       const modeLabel = { one_by_one: '逐个', sequential: '依次', round_robin: '轮番' }
 
       const onActivate = async (t) => {
@@ -133,12 +133,10 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'dtr-wrap' },
         h('style', null, CSS),
         h('div', { className: 'dtr-head' },
-          h('span', { className: 'dtr-title' }, `📋 任务栏 · 未完成 ${open.length}`),
-          h('button', { className: 'dtr-btn' + (scope === 'current' ? ' on' : ''), onClick: () => setScope('current') }, '本对话'),
-          h('button', { className: 'dtr-btn' + (scope === 'all' ? ' on' : ''), onClick: () => setScope('all') }, '全部'),
+          h('span', { className: 'dtr-title' }, `📋 本对话任务 · 未完成 ${open.length}`),
           h('select', { className: 'dtr-select', value: st.mode || 'one_by_one', title: '标红任务推进模式', onChange: (e) => post({ action: 'mode', mode: e.target.value }) },
             h('option', { value: 'one_by_one' }, '逐个'), h('option', { value: 'sequential' }, '依次'), h('option', { value: 'round_robin' }, '轮番')),
-          h('button', { className: 'dtr-btn', title: '全部未完成任务标红/取消', onClick: () => post({ action: 'red_all', red: !anyRed }) }, anyRed ? '取消全部标红' : '全部标红'),
+          h('button', { className: 'dtr-btn', title: '把本对话未完成任务全部标红/取消标红（不影响其他对话）', onClick: () => post({ action: 'red_all', red: !anyRed, sessionId }) }, anyRed ? '取消本对话标红' : '本对话全部标红'),
           h('button', { className: 'dtr-btn' + (showDone ? ' on' : ''), onClick: () => setShowDone((v) => !v) }, `已完成 ${done.length}`),
           redOpen.length ? h('span', { className: 'dtr-badge' }, `● 标红 ${redOpen.length}`) : null,
           msg ? h('span', { className: 'dtr-msg' }, msg) : null

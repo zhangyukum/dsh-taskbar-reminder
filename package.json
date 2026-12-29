@@ -1,6 +1,6 @@
 {
   "name": "dsh-taskbar-reminder",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Task bar ledger & continuous reminder for DeepSeek Harness (DSH): put an end to AI drifting off and forgetting tasks or instructions. Persistent per-conversation bottom task bar, AI auto task registration + manual add, unfinished tasks stay pinned by issue time, done checkmark hides, red-dot tasks pursued one by one, 3 no-progress auto-pause waiting for your call, click to switch back, same task synced across conversations and hidden globally once done. 任务栏挂账/任务持续提醒插件：坚决杜绝AI跑偏、忘记任务和指令，每个对话底部常驻任务条，AI 自动挂账未完成的命令/要求/主线，完成打钩隐藏、没做完一直挂着；红点任务逐个攻坚，连续3次无进展自动暂停等您意见，点击任务切回主线，跨会话同步同一任务、完成全局隐藏。",
   "type": "module",
   "main": "index.js",
