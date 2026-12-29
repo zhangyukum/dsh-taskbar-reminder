@@ -98,3 +98,12 @@ node smoke_test.mjs
 - 点击任务后的自动切回依赖 DSH 会话接口；原会话不可用时降级为 `handoff` 在当前对话继续，同一任务不会复制。
 
 MIT License © 2026 煜坤仁兄
+
+
+## v1.0.4 — 标红即让系统解决（一键化）
+- **点「● 标红 N · 让系统解决」**：按当前模式（逐个/依次/轮番）生成 `[任务栏] 请按标红队列（模式：…）逐个解决：tXXXX（标题）；…` 指令直接投递到当前对话（不切会话）；右侧提示「已派发标红队列（N 条）给本对话」。
+- **红任务状态可见**：红=未解决；红任务显示 `待解决` / `推进中 MM-DD HH:mm`（最近 progress）/ `待复验销项` / `等您意见(paused)`；已完成显示 `已销项·有证据` 或 `已销项` + 证据摘要。
+- **完成带复验证据**：`taskbar_update(action="done", note="复验读数/产物路径")` 的 note 存入 `doneNote`，在「已完成」列表回看（未带证据仅标「无证据记录」，不阻断）。
+- **可选自动续推（默认关）**：界面「自动续推:关/开(30m)」开关；配置 `~/.dsh/taskbar-reminder/auto-config.json`（`autoResume` 默认 false、`autoResumeMin` 30、`cooldownMin` 30）。开启后本对话红任务超过 `autoResumeMin` 分钟无进展/提醒时自动投递一次 `[任务栏] 自动续推：…`；服务端 `auto_remind` 强制冷却（同一任务每 30 分钟≤1 次）。
+- 修复：方案 C 嵌入态下任务栏组件缺少 `_ctx` 导致点击派发抛错的问题（apply 时保存共享 ctx）。
+- 冒烟：35 PASS / 0 FAIL（新增 9 条：doneNote、lastProgressAt、auto_remind 非红拒绝/首次成功/冷却拒绝、auto_config 持久化、GET state.auto）。

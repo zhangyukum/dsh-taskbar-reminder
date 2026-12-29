@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.4 — 2026-12-29
+
+- **「● 标红 N」改为可点按钮「● 标红 N · 让系统解决」**：点一下按当前模式（逐个/依次/轮番）生成 `[任务栏] 请按标红队列（模式：…）逐个解决：tXXXX（标题）；…先复验每条是否已解决：已解决带证据 action="done", note="复验读数/产物路径" 销项；未解决继续推进（progress）；每完成一条继续下一条` 指令，直接 `promptSession` 投递给当前对话（不切会话、不跳转）；红队列为空时提示。
+- **红任务状态可见**：红=未解决；每条红任务显示「待解决 / 推进中 MM-DD HH:mm（最近 progress）/ 待复验销项 / 等您意见(paused)」；已完成显示「已销项·有证据 / 已销项」+ 证据摘要（tooltip 全文）。
+- **完成证据可回看**：`taskbar_update(action="done", note="复验读数/产物路径")` 把 note 写入 `doneNote` 存进任务记录，在「已完成」列表显示证据（未带证据仅提示「无证据记录」不阻断）。
+- **可选保底自动续推（默认关，可开关）**：`auto-config.json`（`autoResume` 默认 false、`autoResumeMin` 30、`cooldownMin` 30）；开启后本对话红任务超过 `autoResumeMin` 分钟无进展/提醒时，自动向本对话投递一次 `[任务栏] 自动续推：…` 指令；服务端 `auto_remind` 以 `lastAutoRemindAt` 强制冷却（同一任务每 30 分钟≤1 次，冷却期返回拒绝），可随时关闭。
+- 新增 `lastProgressAt / lastAutoRemindAt` 字段；`progress` 记录 `lastProgressAt`；公开状态 `state.auto` 回读配置；保留 `handoff/red_all/会话隔离/右侧面板嵌入` 等全部 1.0.3 行为；冒烟新增 9 条用例。
+
 ## 1.0.3 — 2026-12-29
 
 - **可嵌入整理框**：暴露 `window.__dshTaskbarReminder` 组件注册表；已装 dsh-plugin-dock（方案 C 右侧面板整理框）时，自动把「本对话任务」嵌入右侧面板整理框分区（新增 `embedded` / `.dtr-embedded` 样式），并隐藏底部 `composer.dock` 的重复任务栏；未装整理框时照旧在输入框下方显示。

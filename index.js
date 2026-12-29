@@ -9,7 +9,7 @@ export const name = 'dsh-taskbar-reminder'
 export const inject = ['tools']
 
 const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
-const VERSION = '1.0.2'
+const VERSION = '1.0.4'
 const MODES = ['one_by_one', 'sequential', 'round_robin']
 const TYPES = ['command', 'requirement', 'mainline']
 const TYPE_LABEL = { command: '命令', requirement: '要求', mainline: '主线' }
@@ -44,6 +44,19 @@ function fmtLocal(iso) {
 
 export function createStore(dataDir, maxFail = 3) {
   const file = join(dataDir, 'tasks.json')
+  const autoFile = join(dataDir, 'auto-config.json')
+  const defaultAuto = () => ({ autoResume: false, autoResumeMin: 30, cooldownMin: 30 })
+  function loadAuto() {
+    try {
+      const j = JSON.parse(readFileSync(autoFile, 'utf8'))
+      return { autoResume: !!j.autoResume, autoResumeMin: Math.max(1, Number(j.autoResumeMin) || 30), cooldownMin: Math.max(1, Number(j.cooldownMin) || 30) }
+    } catch { return defaultAuto() }
+  }
+  function saveAuto(a) {
+    const c = { autoResume: !!a.autoResume, autoResumeMin: Math.max(1, Number(a.autoResumeMin) || 30), cooldownMin: Math.max(1, Number(a.cooldownMin) || 30) }
+    try { writeFileSync(autoFile, JSON.stringify(c, null, 2), 'utf8') } catch {}
+    return c
+  }
   const empty = () => ({ version: 1, seq: 0, mode: 'one_by_one', activeTaskId: null, rrIndex: 0, tasks: [] })
   function load() {
     try {
@@ -89,7 +102,8 @@ export function createStore(dataDir, maxFail = 3) {
       source: a.source === 'user' ? 'user' : 'ai',
       status: 'open', red: !!a.red, createdAt: nowIso(), updatedAt: nowIso(),
       attempts: 0, fails: 0, lastProgress: String(a.note || '').slice(0, 500),
-      doneAt: null, pausedAt: null, pauseReason: '',
+      lastProgressAt: null, lastAutoRemindAt: null,
+      doneAt: null, doneNote: '', pausedAt: null, pauseReason: '',
     }
     s.tasks.push(t)
     if (t.red && !s.activeTaskId) s.activeTaskId = t.id
@@ -115,12 +129,13 @@ export function createStore(dataDir, maxFail = 3) {
       t.lastActivatedAt = nowIso()
     } else if (action === 'done') {
       t.status = 'done'; t.doneAt = nowIso(); t.red = false; t.fails = 0
+      t.doneNote = note
       if (s.activeTaskId === t.id) {
         s.activeTaskId = null
         const n = pickRed(s, a.sessionId); if (n) s.activeTaskId = n.id
       }
     } else if (action === 'reopen') {
-      t.status = 'open'; t.doneAt = null; t.pausedAt = null; t.pauseReason = ''
+      t.status = 'open'; t.doneAt = null; t.doneNote = ''; t.pausedAt = null; t.pauseReason = ''
     } else if (action === 'progress') {
       if (t.status === 'paused') return { ok: false, error: '任务已暂停等用户意见，请先 reopen 或由用户确认' }
       t.attempts += 1; t.fails = 0; t.lastProgress = note; t.lastProgressAt = nowIso()
@@ -149,6 +164,12 @@ export function createStore(dataDir, maxFail = 3) {
       if (t.status === 'open' && t.red) s.activeTaskId = t.id
     } else if (action === 'advance_rr') {
       s.rrIndex = (Number(s.rrIndex) || 0) + 1
+    } else if (action === 'auto_remind') {
+      if (t.status !== 'open' || !t.red) return { ok: false, error: '仅对未完成标红任务自动续推' }
+      const cdMin = Math.max(1, Number(a.cooldownMin || 30))
+      const last = t.lastAutoRemindAt ? Date.parse(t.lastAutoRemindAt) : 0
+      if (last && Date.now() - last < cdMin * 60000) return { ok: false, error: `冷却中：同一任务每 ${cdMin} 分钟最多自动提醒一次`, cooldown: true }
+      t.lastAutoRemindAt = nowIso()
     } else {
       return { ok: false, error: '未知 action: ' + action }
     }
@@ -184,9 +205,9 @@ export function createStore(dataDir, maxFail = 3) {
     return t
   }
   function publicState(s) {
-    return { version: 1, mode: s.mode, modeLabel: MODE_LABEL[s.mode], maxFail, activeTaskId: s.activeTaskId, tasks: sortedTasks(s), updatedAt: nowIso() }
+    return { version: 1, mode: s.mode, modeLabel: MODE_LABEL[s.mode], maxFail, activeTaskId: s.activeTaskId, tasks: sortedTasks(s), auto: loadAuto(), updatedAt: nowIso() }
   }
-  return { file, load, save, sortedTasks, openRed, pickRed, addTask, updateTask, redAll, setMode, click, nextTask, publicState }
+  return { file, load, save, sortedTasks, openRed, pickRed, addTask, updateTask, redAll, setMode, click, nextTask, publicState, loadAuto, saveAuto }
 }
 
 export function apply(ctx, config = {}) {
@@ -325,6 +346,16 @@ export function apply(ctx, config = {}) {
             else if (action === 'red_all') { r = store.redAll(s, !!body.red, body.sessionId) }
             else if (action === 'mode') { r = store.setMode(s, String(body.mode || '')) }
             else if (action === 'next') { const t = store.nextTask(s); r = t ? { ok: true, task: t } : { ok: false, error: '没有未完成标红任务' } }
+            else if (action === 'auto_remind') { r = store.updateTask(s, { id: body.id, action: 'auto_remind', cooldownMin: store.loadAuto().cooldownMin, sessionId: body.sessionId }) }
+            else if (action === 'auto_config') {
+              const cur = store.loadAuto()
+              const nx = store.saveAuto({
+                autoResume: body.autoResume !== undefined ? body.autoResume : cur.autoResume,
+                autoResumeMin: body.autoResumeMin !== undefined ? body.autoResumeMin : cur.autoResumeMin,
+                cooldownMin: body.cooldownMin !== undefined ? body.cooldownMin : cur.cooldownMin,
+              })
+              r = { ok: true, auto: nx }
+            }
             else r = { ok: false, error: 'unknown action: ' + action }
             return send(res, 200, { ok: !!r.ok, error: r.error || null, task: r.task || null, next: r.next || null, state: store.publicState(store.load()) })
           } catch (e) {
