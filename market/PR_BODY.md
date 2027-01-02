@@ -1,33 +1,26 @@
 ## Add plugin: dsh-taskbar-reminder
 
 **Repo:** https://github.com/zhangyukum/dsh-taskbar-reminder
-**Release:** https://github.com/zhangyukum/dsh-taskbar-reminder/releases/tag/v1.0.0
+**Release:** https://github.com/zhangyukum/dsh-taskbar-reminder/releases/tag/v1.0.5
 **Category:** workflow
 
 ### 简介
-**任务栏挂账 · 任务持续提醒**：坚决杜绝 AI 跑偏、忘记任务和指令，每个对话底部常驻任务条，AI 自动挂账未完成的命令/要求/主线，完成打钩隐藏、没做完一直挂着；红点任务逐个攻坚，连续 3 次无进展自动暂停等您意见；点击任务切回主线，跨会话同步同一任务、完成全局隐藏，新旧对话绝不重复干活。
+**任务栏挂账 · 任务持续提醒**：坚决杜绝AI跑偏、忘记任务和指令——每个对话常驻任务栏，AI 自动挂账未完成的命令/要求/主线；红点任务可一键「● 标红 N · 让系统解决」按当前模式向本对话投递队列指令，逐条攻坚；完成带证据销项、没做完一直挂着；会话隔离，不碰其他对话的任务。
 
-### 功能
-- 底部 `conversation.composer.dock` 常驻任务栏（与内置条目共存，不替换宿主）
-- AI 自动挂账（`taskbar_add`）+ 手动新增；默认只显示本对话，可一键切“全部”
-- 未完成按发出时间排序；完成打钩 ✓ 隐藏，“已完成 N”展开回看 + `↺` 恢复
-- 红点标红 / 全部标红 / 取消全部标红；三种推进模式：逐个（默认）/ 依次 / 轮番
-- 连续 3 次无进展（`blocked`）自动暂停“等您意见”并跳到下一个红任务；`progress` 清零失败计数
-- 点击任务向所在会话发送切回指令并跳转；原会话不可用时 `handoff` 让当前新对话接管同一任务（不复制、不丢原记录）
-- 跨会话同步：`originSessionId` / `sessionId` / `sessions[]`；任一处完成后所有对话同步隐藏
-- 6 个工具：`taskbar_add`、`taskbar_list`、`taskbar_update`、`taskbar_mode`、`taskbar_red_all`、`taskbar_next`
+### v1.0.5 兼容性补丁
+- 依赖声明 `inject` 增加 `webServer`，与面板路由所用宿主服务对齐（DSH 0.4.0-rc.1）。无行为/配置变更。
 
-### 安全与隐私
-- 纯本地：无网络请求、无遥测、无账号、无密钥
-- 数据目录默认 `~/.dsh/taskbar-reminder`（可配 `dataDir` / `DSH_TASKBAR_DIR`），首次自动生成空任务表
-- 不自动下单、不改生产阈值、不删除任务（完成只隐藏，可恢复）
-- 代码 MIT；不含任何个人数据、本机路径、会话内容
+### v1.0.4 新功能（标红即让系统解决）
+- **「● 标红 N」改为可点按钮「● 标红 N · 让系统解决」**：点一下按当前模式（逐个/依次/轮番）向当前对话投递 `[任务栏] 请按标红队列（模式：…）逐个解决：tXXXX（标题）；…` 指令（不切会话），界面提示「已派发标红队列（N 条）给本对话」
+- **红任务状态可见**：红=未解决；显示 `待解决` / `推进中 MM-DD HH:mm` / `待复验销项` / `等您意见(paused)`；已完成显示 `已销项·有证据` / `已销项` + 证据摘要
+- **完成需带复验证据（可回看）**：`taskbar_update(action="done", note="复验读数/产物路径")` 的 note 存入 `doneNote`，在「已完成」列表回看
+- **可选自动续推（默认关，可开关）**：`auto-config.json`（autoResume=false / autoResumeMin=30 / cooldownMin=30）；开启后本对话红任务超 30 分钟无进展/提醒自动投递一次 `[任务栏] 自动续推：…`；服务端 `auto_remind` 强制同一任务 30 分钟冷却
+- 修复：方案 C 嵌入态下缺少 `_ctx` 导致点击派发抛错（共享 ctx）
+- 保留：点任务标题切回主线、跨会话 handoff、会话隔离 red_all、连续 3 次 blocked 暂停、右侧面板嵌入样式
+
+### 验证
+- `node --check index.js`、`client.js` rc=0；`node smoke_test.mjs` **35 PASS / 0 FAIL**（新增 9 条：doneNote、lastProgressAt、auto_remind 非红拒绝/首次成功/冷却拒绝、auto_config 持久化、GET state.auto）
+- 真实界面：右侧面板点「● 标红 1 · 让系统解决」→ 提示「已派发标红队列（1 条）给本对话」+ 输入框上方排队消息出现 `[任务栏] 请按标红队列（模式：逐个）逐个解决：t0039…`；截图证据；t0039 带 doneNote 销项
 
 ### 兼容
-- DSH `>=0.4.0-rc.1 <0.5.0-0`，已在 0.4.0-rc.1（Windows）真实页面闭环验证 + mock 冒烟 23 PASS / 0 FAIL
-
-### Checklist
-- [x] package.json has `dsh.bundle.patch` + `dsh.client`
-- [x] `npm pack --dry-run` clean
-- [x] README + LICENSE + CHANGELOG + preview image + bitmap icon
-- [x] Local smoke test passed (23/23)
+DSH `>=0.4.0-rc.1 <0.5.0-0`，Node ≥18；MIT License。

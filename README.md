@@ -69,7 +69,7 @@ dsh plugin --profile <你的profile> add https://github.com/zhangyukum/dsh-taskb
 
 ## 升级
 
-- **语义化版本**：`package.json` 的 `version` 与 GitHub Release tag（`v1.0.0`）、npm 版本一致；每次发版同时发布 GitHub Release 的 `dsh-taskbar-reminder-<version>.tgz` 与 npm 包（双平台同步）。
+- **语义化版本**：`package.json` 的 `version` 与 GitHub Release tag（`v1.0.5`）、npm 版本一致；每次发版同时发布 GitHub Release 的 `dsh-taskbar-reminder-<version>.tgz` 与 npm 包（双平台同步）。
 - **升级方式**：在 DSH 插件管理器中更新；或安装新版本 tgz；或用通用升级器 `--check` 对比已装版本、`--upgrade` 下载 Release tgz → 备份旧版 → 替换 → 自检 → 失败自动回滚。
 - **数据向后兼容**：任务数据 `version: 1` 只增字段不删字段；升级前建议备份 `~/.dsh/taskbar-reminder/tasks.json`，升级后旧任务全部保留可恢复。
 - **升级后自检**：`node --check index.js`、`node --check client.js`、`node smoke_test.mjs`（23 项断言）应全部通过，并在 DSH 中确认 6 个 `taskbar_*` 工具与底部任务栏仍在。
@@ -99,6 +99,9 @@ node smoke_test.mjs
 
 MIT License © 2026 煜坤仁兄
 
+
+## v1.0.5 — 兼容 DSH 0.4.0-rc.1
+- 依赖声明 `inject` 增加 `webServer`，与面板路由使用的宿主服务对齐；无行为/数据变更。
 
 ## v1.0.4 — 标红即让系统解决（一键化）
 - **点「● 标红 N · 让系统解决」**：按当前模式（逐个/依次/轮番）生成 `[任务栏] 请按标红队列（模式：…）逐个解决：tXXXX（标题）；…` 指令直接投递到当前对话（不切会话）；右侧提示「已派发标红队列（N 条）给本对话」。

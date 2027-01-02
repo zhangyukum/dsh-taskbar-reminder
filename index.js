@@ -6,10 +6,10 @@ import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 export const name = 'dsh-taskbar-reminder'
-export const inject = ['tools']
+export const inject = ['tools', 'webServer']
 
 const PLUGIN_DIR = dirname(fileURLToPath(import.meta.url))
-const VERSION = '1.0.4'
+const VERSION = '1.0.5'
 const MODES = ['one_by_one', 'sequential', 'round_robin']
 const TYPES = ['command', 'requirement', 'mainline']
 const TYPE_LABEL = { command: '命令', requirement: '要求', mainline: '主线' }
